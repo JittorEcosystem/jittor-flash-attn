@@ -25,7 +25,8 @@ out = flash_attn_func(q, k, v, causal=True)     # q/k/v 是 Jittor 张量
 kernel 属于上游源码与 Jittor 原生 owner，不在这里重写。
 
 - 主机契约（pin、环境变量、源码树、包边界）：已验证，见 [`docs/testing.md`](docs/testing.md)。
-- CUDA 设备侧：本 checkout **未验证**，需要 sm80+ 显卡与 FlashAttention 源码树；见
+- CUDA 设备侧：`flash_attn_func` 的前向与反向已在 4090（sm89、bf16、head_dim 64）上验证，
+  数值与稳态耗时见下；其余五个 packed/varlen 入口与 `flash_attn_with_kvcache` 仍未验证，见
   [`docs/validation.md`](docs/validation.md)。
 
 ## 首次使用要编译（重要）
@@ -50,7 +51,7 @@ kernel 属于上游源码与 Jittor 原生 owner，不在这里重写。
 ## 安装
 
 ```bash
-pip install pybind11                    # 只要头文件；没有它编译不了，必须装
+pip install pybind11==2.13.6           # runbook 钉的版本；3.x 依赖已被裁剪的 frameobject.h
 git clone https://github.com/Dao-AILab/flash-attention   # 切到 pin 的 commit
 pip install "jittor-flash-attn @ git+https://github.com/JittorEcosystem/jittor-flash-attn"
 export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention

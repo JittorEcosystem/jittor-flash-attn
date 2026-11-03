@@ -29,8 +29,10 @@ native owners; nothing here reimplements them.
 
 - Host contracts (pins, environment, source tree, package boundary): verified,
   see [`docs/testing.en.md`](docs/testing.en.md).
-- CUDA device side: **unverified** in this checkout; it needs an sm80+ GPU and a
-  FlashAttention source tree. See [`docs/validation.en.md`](docs/validation.en.md).
+- CUDA device side: `flash_attn_func`'s forward and backward are verified on a
+  4090 (sm89, bf16, head_dim 64), with numbers below; the five packed/varlen
+  entries and `flash_attn_with_kvcache` are still unverified. See
+  [`docs/validation.en.md`](docs/validation.en.md).
 
 ## The first use compiles (important)
 
@@ -58,7 +60,7 @@ with nvcc.
 ## Install
 
 ```bash
-pip install pybind11                    # headers only; without them nothing compiles
+pip install pybind11==2.13.6           # the runbook's pin; 3.x needs the pruned frameobject.h
 git clone https://github.com/Dao-AILab/flash-attention   # then check out the pinned commit
 pip install "jittor-flash-attn @ git+https://github.com/JittorEcosystem/jittor-flash-attn"
 export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention
