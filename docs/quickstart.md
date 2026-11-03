@@ -10,6 +10,19 @@
 | pybind11 | 必须；shim 的 `torch/extension.h` 无条件包含它的头文件 |
 | GPU | sm80 及以上；桥编译的是官方 CUDA kernel |
 
+## 构建前提（首次编译前确认）
+
+第一次调用会真的用 nvcc 编译官方 kernel，下面三条是它能不能编起来的前提：
+
+| 前提 | 不满足时的症状 | 处理 |
+| --- | --- | --- |
+| 解释器带 `python3.N-config` | 报 `python3.11-config not found ...` | 设 `JT_BUILD_PYTHON_CONFIG_PATH=/path/to/python3.11-config` |
+| Python 头文件完整（含 `frameobject.h`） | `fatal error: frameobject.h: No such file`——jittor 的 launch-origin tracer 和 pybind11 都要它 | 装 `python3.11-dev`，或从同版本解释器补回该头文件 |
+| `pybind11==2.13.6` | 3.x 的 `pybind11/conduit/wrap_include_python_h.h` 同样依赖那个已弃用的头文件 | 按 runbook 钉的版本安装 |
+
+首次编译的耗时与缓存规则见 README 的「首次使用要编译」一节；`tools/prewarm.py`
+可以在镜像构建阶段把它编好。
+
 ## 三步
 
 ```bash

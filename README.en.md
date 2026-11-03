@@ -32,6 +32,29 @@ native owners; nothing here reimplements them.
 - CUDA device side: **unverified** in this checkout; it needs an sm80+ GPU and a
   FlashAttention source tree. See [`docs/validation.en.md`](docs/validation.en.md).
 
+## The first use compiles (important)
+
+This bridge ships **no prebuilt wheel**: the first real call (the first
+`flash_attn_func` after `install()`) builds the official flash-attention kernels
+with nvcc.
+
+- Minutes on an idle machine; **19.6 minutes** measured here while the machine
+  was at load ~200.
+- The result is cached under `~/.cache/jittor/.../torch_extensions/flashattn_jittor/`,
+  keyed by (the checkout's path and git HEAD, `JITTOR_FLASH_ATTN_HEAD_DIMS`,
+  `JITTOR_FLASH_ATTN_DTYPES`).
+- It **recompiles** on a new machine or container, after clearing the cache,
+  when the checkout moves or updates, or when the head dims / dtypes change.
+- So a deployment should run `tools/prewarm.py` while the image is built and
+  keep the cache directory in it, or share that directory as a volume. Filling
+  in only the head dims and dtypes actually used cuts the build down (one set
+  per combination).
+- We publish **no prebuilt binaries**: the artifact is tied to Python ABI x
+  CUDA major x sm set, and our machines cannot build and verify that matrix.
+- Compilation happens once; afterwards it is milliseconds (4090, causal, bf16):
+  2x512x8x64 is **0.075 ms** (Jittor's own fused SDPA on the same shape:
+  0.173 ms), 4x1024x8x64 is **0.062 ms** (SDPA 0.162 ms).
+
 ## Install
 
 ```bash

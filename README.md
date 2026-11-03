@@ -28,6 +28,25 @@ kernel 属于上游源码与 Jittor 原生 owner，不在这里重写。
 - CUDA 设备侧：本 checkout **未验证**，需要 sm80+ 显卡与 FlashAttention 源码树；见
   [`docs/validation.md`](docs/validation.md)。
 
+## 首次使用要编译（重要）
+
+这条桥**没有预编译 wheel**：第一次真正调用（`install()` 之后的第一个
+`flash_attn_func`）会用 nvcc 把官方 flash-attention 的 kernel 编一遍。
+
+- 空闲机器上是数分钟量级；本机在 load≈200 时实测 **19.6 分钟**。
+- 编完缓存在 `~/.cache/jittor/.../torch_extensions/flashattn_jittor/`，键是
+  （官方 checkout 路径 + 它的 git HEAD，`JITTOR_FLASH_ATTN_HEAD_DIMS`，`JITTOR_FLASH_ATTN_DTYPES`）。
+- 下列情况会**重新编译**：换机器或换容器、清缓存、checkout 被移动或更新、
+  改动 head dims / dtypes。
+- 所以部署时：在镜像构建阶段跑一次 `tools/prewarm.py` 并把缓存目录留在镜像里，
+  或把缓存目录做成共享卷。只填实际用到的 head dims / dtypes 可以显著减少编译量
+  （每个组合编一套）。
+- 我们**不发布预编译二进制**：产物绑定 Python ABI × CUDA 主版本 × sm 架构，我们的
+  机器有限，无法逐一构建并验证每一种组合。
+- 编译只发生一次；缓存之后是毫秒级（4090，causal，bf16）：2×512×8×64 为
+  **0.075 ms**（同一形状 jittor 自带融合 SDPA 0.173 ms），4×1024×8×64 为
+  **0.062 ms**（SDPA 0.162 ms）。
+
 ## 安装
 
 ```bash

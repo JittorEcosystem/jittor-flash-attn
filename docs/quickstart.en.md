@@ -10,6 +10,21 @@
 | pybind11 | required; the shim's `torch/extension.h` includes it unconditionally |
 | GPU | sm80 or newer; the bridge compiles the official CUDA kernels |
 
+## Build prerequisites (check before the first compile)
+
+The first call really compiles the official kernels with nvcc; these three are
+what makes that possible:
+
+| Prerequisite | Symptom when missing | Action |
+| --- | --- | --- |
+| the interpreter ships `python3.N-config` | `python3.11-config not found ...` | set `JT_BUILD_PYTHON_CONFIG_PATH=/path/to/python3.11-config` |
+| a complete Python include tree (with `frameobject.h`) | `fatal error: frameobject.h: No such file` -- jittor's launch-origin tracer and pybind11 both need it | install `python3.11-dev`, or restore the header from a matching interpreter |
+| `pybind11==2.13.6` | pybind11 3.x's `pybind11/conduit/wrap_include_python_h.h` needs that same deprecated header | install the version the runbook pins |
+
+The cost of the first compile and the cache rules are in the README's "The
+first use compiles" section; `tools/prewarm.py` can do it while an image is
+built.
+
 ## Three steps
 
 ```bash
