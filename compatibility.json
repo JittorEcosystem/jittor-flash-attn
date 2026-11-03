@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "package": "jittor-flash-attn",
+  "module": "jittor_flash_attn",
+  "version": "2.0.0.dev1",
+  "framework_source": {
+    "repository": "https://github.com/Jittor/jittor",
+    "commit": "0a23c2410cf3571e15200466b4caf4019f90d8cf",
+    "version": "2.0.2"
+  },
+  "upstream": {
+    "package": "flash-attention",
+    "repository": "https://github.com/Dao-AILab/flash-attention",
+    "default_version": "2.7.4.post1",
+    "admitted_versions": [
+      "2.7.4.post1"
+    ],
+    "commit": "5231d95fe13733fb534c01895f7ea88c6a6c7793",
+    "source_layout": [
+      "csrc/flash_attn/flash_api.cpp",
+      "csrc/flash_attn/src/flash.h"
+    ]
+  },
+  "entry_point": "jittor_flash_attn",
+  "apis": {
+    "public": [
+      "flash_attn_func",
+      "flash_attn_kvpacked_func",
+      "flash_attn_qkvpacked_func",
+      "flash_attn_varlen_func",
+      "flash_attn_varlen_kvpacked_func",
+      "flash_attn_varlen_qkvpacked_func",
+      "flash_attn_with_kvcache"
+    ],
+    "training_probe": [
+      "flash_attn_func",
+      "flash_attn_kvpacked_func",
+      "flash_attn_qkvpacked_func",
+      "flash_attn_varlen_func",
+      "flash_attn_varlen_kvpacked_func",
+      "flash_attn_varlen_qkvpacked_func"
+    ]
+  },
+  "prerequisites": {
+    "python": ["pybind11"],
+    "build": ["an nvcc matching the framework's CUDA wheel"],
+    "environment": [
+      "JITTOR_FLASH_ATTN_JITTOR_SRC",
+      "JITTOR_FLASH_ATTN_JITTOR_REQUIRED",
+      "JITTOR_FLASH_ATTN_HEAD_DIMS",
+      "JITTOR_FLASH_ATTN_DTYPES"
+    ]
+  },
+  "validation": {
+    "host": "pins, environment building, source-root checks, package boundary",
+    "cuda": "unverified in this checkout: the kernel build needs an sm80+ GPU and a source checkout",
+    "rocm": "unsupported",
+    "ascend": "unsupported"
+  }
+}

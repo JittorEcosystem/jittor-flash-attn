@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "case": "<api>-<dtype>-<shape>",
+  "api": "flash_attn_func",
+  "dtype": "bfloat16",
+  "device": "cuda",
+  "sm": "sm89",
+  "framework_commit": "0a23c2410cf3571e15200466b4caf4019f90d8cf",
+  "upstream_commit": "5231d95fe13733fb534c01895f7ea88c6a6c7793",
+  "source_proof": "<sha256 of the built extension, recorded by the harness>",
+  "forward_max_abs": null,
+  "backward_max_abs": null,
+  "result": "unverified"
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "id": "unit-tests",
+      "zh": {"id": "unit-tests", "name": "主机契约（pin / 环境 / 源码树 / 边界）", "state": "已验证"},
+      "en": {"id": "unit-tests", "name": "Host contracts (pins / environment / source root / boundary)", "state": "verified"}
+    },
+    {
+      "id": "training-probe",
+      "zh": {"id": "training-probe", "name": "官方六个 dense/packed/varlen 入口的前反向对拍（CUDA）", "state": "未验证"},
+      "en": {"id": "training-probe", "name": "Forward+backward of the six dense/packed/varlen entries (CUDA)", "state": "unverified"}
+    },
+    {
+      "id": "decode-cache",
+      "zh": {"id": "decode-cache", "name": "`flash_attn_with_kvcache` 解码路径", "state": "未验证"},
+      "en": {"id": "decode-cache", "name": "`flash_attn_with_kvcache` decode path", "state": "unverified"}
+    }
+  ]
+}

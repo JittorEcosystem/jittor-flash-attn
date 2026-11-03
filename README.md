@@ -1,2 +1,74 @@
-# jittor-flash-attn
-Version-pinned flash-attention integration for Jittor and jittor-compat
+# Jittor FlashAttention
+
+[English](README.en.md) · [使用文档](docs/index.md)
+
+为固定版本的 **FlashAttention** 提供 **Jittor + jittor-compat** 集成：Jittor 的
+compat 层带着一座桥，直接把**官方** flash-attention 的 CUDA kernel 编译出来、在
+Jittor Var 上调用，所以按 `flash_attn` 写的代码不用改一行。
+
+```python
+import torch                                    # Jittor 的 compat shim
+from flash_attn.flash_attn_interface import flash_attn_func
+
+out = flash_attn_func(q, k, v, causal=True)     # q/k/v 是 Jittor 张量
+```
+
+## 版本与状态
+
+| 组件 | 版本 |
+| --- | --- |
+| 本包 | `2.0.0.dev1` |
+| Jittor / jittor-compat | `2.0.2`（commit `0a23c2410`） |
+| FlashAttention | `2.7.4.post1`（commit `5231d95fe1`） |
+
+本仓库只负责**pin 与准入**：哪些上游版本被接受、源码树要长什么样、桥从环境里读什么。
+kernel 属于上游源码与 Jittor 原生 owner，不在这里重写。
+
+- 主机契约（pin、环境变量、源码树、包边界）：已验证，见 [`docs/testing.md`](docs/testing.md)。
+- CUDA 设备侧：本 checkout **未验证**，需要 sm80+ 显卡与 FlashAttention 源码树；见
+  [`docs/validation.md`](docs/validation.md)。
+
+## 安装
+
+```bash
+pip install pybind11                    # 只要头文件；没有它编译不了，必须装
+git clone https://github.com/Dao-AILab/flash-attention   # 切到 pin 的 commit
+pip install "jittor-flash-attn @ git+https://github.com/JittorEcosystem/jittor-flash-attn"
+export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention
+```
+
+**pybind11 是硬性前提**：shim 的 `torch/extension.h` 无条件 `#include <pybind11/pybind11.h>`，
+缺头文件时没有任何扩展能编译，而报错是 `No module named 'flash_attn_jittor_cuda'`——看上去
+像少装了一个 Python 包，不像少了一个 C++ 头文件。
+
+## 环境变量
+
+| 变量 | 作用 |
+| --- | --- |
+| `JITTOR_FLASH_ATTN_JITTOR_SRC` | 官方源码树路径；桥从中编译 kernel |
+| `JITTOR_FLASH_ATTN_JITTOR_REQUIRED` | `1` 时构建失败直接报错，不静默退回 SDPA |
+| `JITTOR_FLASH_ATTN_HEAD_DIMS` | 预热 hint，默认 `64,128` |
+| `JITTOR_FLASH_ATTN_DTYPES` | 预热 hint，默认 `bf16,fp16` |
+| `JITTOR_FLASH_ATTN_CAST_FLOAT32` | float32 的 q/k/v 转成什么，例如 `bf16` |
+
+`jittor_flash_attn.build_environment(...)` 生成同一份映射，`install()` 负责应用它们，
+免得三处手写各漂各的。
+
+## 用法
+
+```python
+import jittor_flash_attn
+
+flash_attn = jittor_flash_attn.install(source_root="/path/to/flash-attention")
+out = flash_attn.flash_attn_func(q, k, v, causal=True)
+```
+
+`install()` 在源码树不对时先于桥报错，并且指出缺的是哪个文件——桥自己的报错会说
+"少了一个 Python 模块"。
+
+## 文档
+
+- [快速开始](docs/quickstart.md) · [测试](docs/testing.md) · [支持范围](docs/support.md) ·
+  [验证状态](docs/validation.md) · [开发](docs/development.md)
+
+原始日志、缓存和上游 checkout 不进入本仓库。
