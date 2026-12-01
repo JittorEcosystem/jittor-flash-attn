@@ -8,13 +8,13 @@
     },
     {
       "id": "flash-attn-func",
-      "zh": {"id": "flash-attn-func", "name": "`flash_attn_func` 前反向（bf16, head_dim 64, sm89）", "state": "已验证 2026-11-03"},
-      "en": {"id": "flash-attn-func", "name": "`flash_attn_func` forward+backward (bf16, head_dim 64, sm89)", "state": "verified 2026-11-03"}
+      "zh": {"id": "flash-attn-func", "name": "`flash_attn_func` 前反向（bf16, head_dim 64/128, sm89）", "state": "已验证 2026-12-01（`cd9048efe`）"},
+      "en": {"id": "flash-attn-func", "name": "`flash_attn_func` forward+backward (bf16, head_dim 64/128, sm89)", "state": "verified 2026-12-01 (`cd9048efe`)"}
     },
     {
       "id": "packed-varlen",
-      "zh": {"id": "packed-varlen", "name": "packed / varlen 五个入口", "state": "未验证"},
-      "en": {"id": "packed-varlen", "name": "The five packed / varlen entries", "state": "unverified"}
+      "zh": {"id": "packed-varlen", "name": "packed / varlen 五个入口前反向（bf16, head_dim 64, sm89）", "state": "已验证 2026-12-01（`cd9048efe`）"},
+      "en": {"id": "packed-varlen", "name": "The five packed / varlen entries forward+backward (bf16, head_dim 64, sm89)", "state": "verified 2026-12-01 (`cd9048efe`)"}
     },
     {
       "id": "decode-cache",

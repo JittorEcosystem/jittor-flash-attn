@@ -13,7 +13,7 @@ MODULE = "jittor_flash_attn"
 VERSION = "2.0.0.dev1"
 
 FRAMEWORK_REPOSITORY = "https://github.com/Jittor/jittor"
-FRAMEWORK_COMMIT = "0a23c2410cf3571e15200466b4caf4019f90d8cf"
+FRAMEWORK_COMMIT = "cd9048efed59742982cffb4427b448309880dc2e"
 FRAMEWORK_VERSION = "2.0.2"
 
 UPSTREAM_PACKAGE = "flash-attention"
@@ -84,7 +84,7 @@ def _bundled_compatibility():
         },
         "validation": {
             "host": "pins, environment building, source-root checks, CLI, package boundary",
-            "cuda": "flash_attn_func forward+backward verified on sm89 (RTX 4090); packed/varlen and kvcache unverified",
+            "cuda": "flash_attn_func and all 5 packed/varlen entries forward+backward verified on sm89 (RTX 4090) at cd9048efed59; flash_attn_with_kvcache unverified",
             "rocm": "unsupported",
             "ascend": "unsupported",
         },

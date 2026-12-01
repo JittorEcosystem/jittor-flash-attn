@@ -49,7 +49,7 @@ out = flash_attn.flash_attn_func(q, k, v, causal=True)
 | Component | Version |
 | --- | --- |
 | This package | `2.0.0.dev1` |
-| Jittor / jittor-compat | `2.0.2` (commit `0a23c2410`) |
+| Jittor / jittor-compat | `2.0.2` (commit `cd9048efe`) |
 | FlashAttention | `2.7.4.post1` (commit `5231d95fe1`) |
 
 This repository owns the **pin, admission checks, managed source setup, and CLI** only;
@@ -57,9 +57,7 @@ the CUDA kernels belong to upstream FlashAttention and Jittor's compat layer.
 
 - Host contracts (pins, environment, source tree, CLI, package boundary): verified,
   see [`docs/testing.en.md`](docs/testing.en.md).
-- CUDA device side: `flash_attn_func` forward and backward are verified on RTX 4090
-  (sm89, bf16, head_dim 64); the five packed/varlen entries and `flash_attn_with_kvcache`
-  remain unverified on the pinned baseline. See [`docs/validation.en.md`](docs/validation.en.md).
+- CUDA device side: `flash_attn_func` (head_dim 64/128) and all five packed/varlen entries forward and backward are verified on RTX 4090 (sm89, bf16, `cd9048efe`); `flash_attn_with_kvcache` remains unverified. See [`docs/validation.en.md`](docs/validation.en.md).
 
 ## First compile, parallel builds, and prewarming
 
