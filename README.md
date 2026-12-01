@@ -47,16 +47,14 @@ out = flash_attn.flash_attn_func(q, k, v, causal=True)
 | 组件 | 版本 |
 | --- | --- |
 | 本包 | `2.0.0.dev1` |
-| Jittor / jittor-compat | `2.0.2`（commit `0a23c2410`） |
+| Jittor / jittor-compat | `2.0.2`（commit `cd9048efe`） |
 | FlashAttention | `2.7.4.post1`（commit `5231d95fe1`） |
 
 本仓库只负责**pin、准入、源码缓存管理与诊断/预热 CLI**；CUDA kernel 属于上游源码与
 Jittor 核心兼容层，不在这里重写。
 
 - 主机契约（pin、环境、源码树、CLI、包边界）：已验证，见 [`docs/testing.md`](docs/testing.md)。
-- CUDA 设备侧：`flash_attn_func` 的前向与反向已在 RTX 4090（sm89、bf16、head_dim 64）上验证；
-  其余五个 packed/varlen 入口与 `flash_attn_with_kvcache` 在固定基线上仍标为未验证，见
-  [`docs/validation.md`](docs/validation.md)。
+- CUDA 设备侧：`flash_attn_func`（head_dim 64/128）及全部五个 packed/varlen 入口的前向与反向已在 RTX 4090（sm89、bf16、`cd9048efe`）上验证；`flash_attn_with_kvcache` 仍未验证，见 [`docs/validation.md`](docs/validation.md)。
 
 ## 首次编译、并发加速与预热
 

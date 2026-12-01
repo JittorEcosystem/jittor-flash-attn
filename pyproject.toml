@@ -10,8 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE.txt"}
 dependencies = [
-    "jittor @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf",
-    "jittor-compat @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf#subdirectory=compat",
+    "jittor @ https://codeload.github.com/Jittor/jittor/tar.gz/cd9048efed59742982cffb4427b448309880dc2e",
+    "jittor-compat @ https://codeload.github.com/Jittor/jittor/tar.gz/cd9048efed59742982cffb4427b448309880dc2e#subdirectory=compat",
     "pybind11>=2.11,<3",
 ]
 
