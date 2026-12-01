@@ -12,6 +12,7 @@ license = {file = "LICENSE.txt"}
 dependencies = [
     "jittor @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf",
     "jittor-compat @ https://codeload.github.com/Jittor/jittor/tar.gz/0a23c2410cf3571e15200466b4caf4019f90d8cf#subdirectory=compat",
+    "pybind11>=2.11,<3",
 ]
 
 [project.urls]
@@ -20,6 +21,9 @@ Issues = "https://github.com/JittorEcosystem/jittor-flash-attn/issues"
 
 [project.optional-dependencies]
 test = ["pytest==7.4.4"]
+
+[project.scripts]
+jittor-flash-attn = "jittor_flash_attn.cli:main"
 
 [project.entry-points."jittor.module_patches"]
 jittor_flash_attn = "jittor_flash_attn:register"

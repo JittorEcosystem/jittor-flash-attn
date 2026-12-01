@@ -6,7 +6,7 @@ absolute difference against Jittor's own causal
 `scaled_dot_product_attention`.
 
 ```bash
-export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention
+jittor-flash-attn setup --source /path/to/flash-attention   # or simply `jittor-flash-attn setup`
 python examples/attention.py
 ```
 

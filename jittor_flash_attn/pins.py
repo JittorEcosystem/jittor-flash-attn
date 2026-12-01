@@ -44,11 +44,68 @@ REQUIRED_SOURCE_FILES = (
     "csrc/flash_attn/src/flash.h",
 )
 
+CUTLASS_HEADER = "csrc/cutlass/include/cutlass/cutlass.h"
+
+
+def _bundled_compatibility():
+    return {
+        "schema_version": 1,
+        "package": PACKAGE,
+        "module": MODULE,
+        "version": VERSION,
+        "framework_source": {
+            "repository": FRAMEWORK_REPOSITORY,
+            "commit": FRAMEWORK_COMMIT,
+            "version": FRAMEWORK_VERSION,
+        },
+        "upstream": {
+            "package": UPSTREAM_PACKAGE,
+            "repository": UPSTREAM_REPOSITORY,
+            "default_version": UPSTREAM_VERSION,
+            "admitted_versions": list(ADMITTED_UPSTREAM_VERSIONS),
+            "commit": UPSTREAM_COMMIT,
+            "source_layout": list(REQUIRED_SOURCE_FILES),
+        },
+        "entry_point": MODULE,
+        "apis": {
+            "public": list(PUBLIC_APIS),
+            "training_probe": list(EXECUTABLE_APIS),
+        },
+        "prerequisites": {
+            "python": ["pybind11>=2.11,<3"],
+            "build": ["an nvcc matching the framework's CUDA wheel"],
+            "environment": [
+                "JITTOR_FLASH_ATTN_JITTOR_SRC",
+                "JITTOR_FLASH_ATTN_JITTOR_REQUIRED",
+                "JITTOR_FLASH_ATTN_HEAD_DIMS",
+                "JITTOR_FLASH_ATTN_DTYPES",
+                "JITTOR_CPP_EXTENSION_JOBS",
+            ],
+        },
+        "validation": {
+            "host": "pins, environment building, source-root checks, CLI, package boundary",
+            "cuda": "flash_attn_func forward+backward verified on sm89 (RTX 4090); packed/varlen and kvcache unverified",
+            "rocm": "unsupported",
+            "ascend": "unsupported",
+        },
+    }
+
 
 def compatibility():
-    """The parsed `compatibility.json`, beside this checkout's root."""
+    """The parsed `compatibility.json` in a checkout, or the pinned metadata in a wheel."""
     path = pathlib.Path(__file__).resolve().parents[1] / "compatibility.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return _bundled_compatibility()
+
+
+def check_cutlass_headers(root):
+    """Whether `root` carries the CUTLASS submodule headers needed by nvcc."""
+    path = pathlib.Path(os.fspath(root))
+    header = path / CUTLASS_HEADER
+    if not header.is_file():
+        return "missing %s under %s" % (CUTLASS_HEADER, path)
+    return None
 
 
 def describe_versions():
