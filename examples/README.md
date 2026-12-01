@@ -5,7 +5,7 @@
 的因果实现对比）。
 
 ```bash
-export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention
+jittor-flash-attn setup --source /path/to/flash-attention   # 或直接 jittor-flash-attn setup
 python examples/attention.py
 ```
 

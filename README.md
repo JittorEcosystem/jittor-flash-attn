@@ -2,15 +2,44 @@
 
 [English](README.en.md) · [使用文档](docs/index.md)
 
-为固定版本的 **FlashAttention** 提供 **Jittor + jittor-compat** 集成：Jittor 的
-compat 层带着一座桥，直接把**官方** flash-attention 的 CUDA kernel 编译出来、在
-Jittor Var 上调用，所以按 `flash_attn` 写的代码不用改一行。
+为固定版本的 **FlashAttention** 提供 **Jittor + jittor-compat** 运行时按需编译集成：
+Jittor 的 compat 桥直接把**官方** flash-attention CUDA kernel 编译并在 Jittor Var 上执行，
+按 `flash_attn` 写的模型代码不用改一行。
 
 ```python
 import torch                                    # Jittor 的 compat shim
-from flash_attn.flash_attn_interface import flash_attn_func
+from flash_attn import flash_attn_func
 
 out = flash_attn_func(q, k, v, causal=True)     # q/k/v 是 Jittor 张量
+```
+
+## 三步上手（无需手写环境变量）
+
+```bash
+# 1. 安装本包（自动安装 pybind11>=2.11,<3 与 CLI `jittor-flash-attn`）
+pip install "jittor-flash-attn @ git+https://github.com/JittorEcosystem/jittor-flash-attn"
+
+# 2. 一次性拉取并登记固定版本的官方 FlashAttention + CUTLASS 源码
+#    （如本机已有 checkout，改用：jittor-flash-attn setup --source /path/to/flash-attention）
+jittor-flash-attn setup
+
+# 3. 检查构建前提（frameobject.h、pybind11、nvcc、GPU 架构与源码）
+jittor-flash-attn doctor
+```
+
+完成后，进程在激活 torch-shim（已部署 shim 或 `jittor.compat.shim.activate()`）时会自动通过
+`jittor.module_patches` 发现登记好的源码树，**不需要手动 `export JITTOR_FLASH_ATTN_JITTOR_SRC`**。
+本包被动注册时**不会**强塞 `REQUIRED=1` 或锁死 `HEAD_DIMS`/`DTYPES`，因此：
+- 不会破坏无 GPU / 未配置源码的 CPU 或 SDPA fallback 进程；
+- 首次真正调用 `flash_attn_func` 时只按实际用到的 `(head_dim, dtype)` 按需编译，不再一口气全编 24 个 `.cu`。
+
+如果要在脚本里显式校验源码树并强制拒绝退回 SDPA，也可以调用：
+
+```python
+import jittor_flash_attn
+
+flash_attn = jittor_flash_attn.install()        # 自动发现 setup 登记的源码并激活 shim
+out = flash_attn.flash_attn_func(q, k, v, causal=True)
 ```
 
 ## 版本与状态
@@ -21,70 +50,42 @@ out = flash_attn_func(q, k, v, causal=True)     # q/k/v 是 Jittor 张量
 | Jittor / jittor-compat | `2.0.2`（commit `0a23c2410`） |
 | FlashAttention | `2.7.4.post1`（commit `5231d95fe1`） |
 
-本仓库只负责**pin 与准入**：哪些上游版本被接受、源码树要长什么样、桥从环境里读什么。
-kernel 属于上游源码与 Jittor 原生 owner，不在这里重写。
+本仓库只负责**pin、准入、源码缓存管理与诊断/预热 CLI**；CUDA kernel 属于上游源码与
+Jittor 核心兼容层，不在这里重写。
 
-- 主机契约（pin、环境变量、源码树、包边界）：已验证，见 [`docs/testing.md`](docs/testing.md)。
-- CUDA 设备侧：`flash_attn_func` 的前向与反向已在 4090（sm89、bf16、head_dim 64）上验证，
-  数值与稳态耗时见下；其余五个 packed/varlen 入口与 `flash_attn_with_kvcache` 仍未验证，见
+- 主机契约（pin、环境、源码树、CLI、包边界）：已验证，见 [`docs/testing.md`](docs/testing.md)。
+- CUDA 设备侧：`flash_attn_func` 的前向与反向已在 RTX 4090（sm89、bf16、head_dim 64）上验证；
+  其余五个 packed/varlen 入口与 `flash_attn_with_kvcache` 在固定基线上仍标为未验证，见
   [`docs/validation.md`](docs/validation.md)。
 
-## 首次使用要编译（重要）
+## 首次编译、并发加速与预热
 
-这条桥**没有预编译 wheel**：第一次真正调用（`install()` 之后的第一个
-`flash_attn_func`）会用 nvcc 把官方 flash-attention 的 kernel 编一遍。
+本桥采用**运行时按需编译**（不发布绑定 Python ABI × CUDA × sm 矩阵的预编译二进制），
+首次调用某个 `(head_dim, dtype)` 会用 `nvcc` 编译官方 kernel 并落盘缓存：
 
-- 空闲机器上是数分钟量级；本机在 load≈200 时实测 **19.6 分钟**。
-- 编完缓存在 `~/.cache/jittor/.../torch_extensions/flashattn_jittor/`，键是
-  （官方 checkout 路径 + 它的 git HEAD，`JITTOR_FLASH_ATTN_HEAD_DIMS`，`JITTOR_FLASH_ATTN_DTYPES`）。
-- 下列情况会**重新编译**：换机器或换容器、清缓存、checkout 被移动或更新、
-  改动 head dims / dtypes。
-- 所以部署时：在镜像构建阶段跑一次 `tools/prewarm.py` 并把缓存目录留在镜像里，
-  或把缓存目录做成共享卷。只填实际用到的 head dims / dtypes 可以显著减少编译量
-  （每个组合编一套）。
-- 我们**不发布预编译二进制**：产物绑定 Python ABI × CUDA 主版本 × sm 架构，我们的
-  机器有限，无法逐一构建并验证每一种组合。
-- 编译只发生一次；缓存之后是毫秒级（4090，causal，bf16）：2×512×8×64 为
-  **0.075 ms**（同一形状 jittor 自带融合 SDPA 0.173 ms），4×1024×8×64 为
-  **0.062 ms**（SDPA 0.162 ms）。
+- **镜像构建 / 共享机一键并发预热**：安装后直接运行内置 CLI（无需仓库内 `tools/prewarm.py`）：
+  ```bash
+  jittor-flash-attn prewarm --head-dims 64,128 --dtypes bf16,fp16 --jobs 8
+  ```
+- **仅编实际规格**：如果只用 `bf16` + `head_dim=128`，传 `--head-dims 128 --dtypes bf16`
+  或直接留空按需编译即可。
+- **并发与缓存耗时参考（RTX 4090, sm89，搭配 Jittor 并发编译与共享 `.o` 缓存）**：
+  - 单规格按需冷编译（`head_dim=64, bf16`，默认 8 路并发）：约 **2.3 分钟**（同规格单核串行需 **8.2 分钟**）；
+  - 增量扩展新规格（如追加 `head_dim=128, bf16`）：已有 `.o` 全部复用，仅并发编译新增单元（约 **2.0 分钟**）；
+  - 全量 4 组预热（`64,128 × bf16,fp16`，24 个 `.cu`，`--jobs 8`）：约 **5.0 分钟**；
+  - 缓存命中后稳态前向延迟（RTX 4090, causal, bf16）：`2×512×8×64` 约 **0.055 ms**，
+    `4×1024×8×64` 约 **0.074 ms**，`4×1024×8×128` 约 **0.127 ms**（快于普通融合 SDPA 2–4.8×）。
 
-## 安装
-
-```bash
-pip install pybind11==2.13.6           # runbook 钉的版本；3.x 依赖已被裁剪的 frameobject.h
-git clone https://github.com/Dao-AILab/flash-attention   # 切到 pin 的 commit
-pip install "jittor-flash-attn @ git+https://github.com/JittorEcosystem/jittor-flash-attn"
-export JITTOR_FLASH_ATTN_JITTOR_SRC=/path/to/flash-attention
-```
-
-**pybind11 是硬性前提**：shim 的 `torch/extension.h` 无条件 `#include <pybind11/pybind11.h>`，
-缺头文件时没有任何扩展能编译，而报错是 `No module named 'flash_attn_jittor_cuda'`——看上去
-像少装了一个 Python 包，不像少了一个 C++ 头文件。
-
-## 环境变量
+## 常用环境变量（均为可选）
 
 | 变量 | 作用 |
 | --- | --- |
-| `JITTOR_FLASH_ATTN_JITTOR_SRC` | 官方源码树路径；桥从中编译 kernel |
-| `JITTOR_FLASH_ATTN_JITTOR_REQUIRED` | `1` 时构建失败直接报错，不静默退回 SDPA |
-| `JITTOR_FLASH_ATTN_HEAD_DIMS` | 预热 hint，默认 `64,128` |
-| `JITTOR_FLASH_ATTN_DTYPES` | 预热 hint，默认 `bf16,fp16` |
-| `JITTOR_FLASH_ATTN_CAST_FLOAT32` | float32 的 q/k/v 转成什么，例如 `bf16` |
-
-`jittor_flash_attn.build_environment(...)` 生成同一份映射，`install()` 负责应用它们，
-免得三处手写各漂各的。
-
-## 用法
-
-```python
-import jittor_flash_attn
-
-flash_attn = jittor_flash_attn.install(source_root="/path/to/flash-attention")
-out = flash_attn.flash_attn_func(q, k, v, causal=True)
-```
-
-`install()` 在源码树不对时先于桥报错，并且指出缺的是哪个文件——桥自己的报错会说
-"少了一个 Python 模块"。
+| `JITTOR_FLASH_ATTN_JITTOR_SRC` / `JITTOR_FLASH_ATTN_SRC` | 覆盖 `jittor-flash-attn setup` 登记的官方源码路径 |
+| `JITTOR_FLASH_ATTN_JITTOR_REQUIRED` / `JITTOR_FLASH_ATTN_REQUIRED` | 设为 `1` 时构建失败直接报错，不静默退回 SDPA |
+| `JITTOR_FLASH_ATTN_HEAD_DIMS` | 显式限定/预热 head dims（留空则按需增量编译） |
+| `JITTOR_FLASH_ATTN_DTYPES` | 显式限定/预热 dtypes（留空则按需增量编译） |
+| `JITTOR_CPP_EXTENSION_JOBS` / `MAX_JOBS` | 并发 `nvcc` 编译线程数（默认按核数与可用内存自动限流，最高 8） |
+| `JITTOR_FLASH_ATTN_CAST_FLOAT32` | float32 输入的自动转换目标，例如 `bf16` |
 
 ## 文档
 

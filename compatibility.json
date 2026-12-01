@@ -42,18 +42,19 @@
     ]
   },
   "prerequisites": {
-    "python": ["pybind11"],
+    "python": ["pybind11>=2.11,<3"],
     "build": ["an nvcc matching the framework's CUDA wheel"],
     "environment": [
       "JITTOR_FLASH_ATTN_JITTOR_SRC",
       "JITTOR_FLASH_ATTN_JITTOR_REQUIRED",
       "JITTOR_FLASH_ATTN_HEAD_DIMS",
-      "JITTOR_FLASH_ATTN_DTYPES"
+      "JITTOR_FLASH_ATTN_DTYPES",
+      "JITTOR_CPP_EXTENSION_JOBS"
     ]
   },
   "validation": {
-    "host": "pins, environment building, source-root checks, package boundary",
-    "cuda": "unverified in this checkout: the kernel build needs an sm80+ GPU and a source checkout",
+    "host": "pins, environment building, source-root checks, CLI, package boundary",
+    "cuda": "flash_attn_func forward+backward verified on sm89 (RTX 4090); packed/varlen and kvcache unverified",
     "rocm": "unsupported",
     "ascend": "unsupported"
   }

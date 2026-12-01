@@ -52,6 +52,22 @@ class TestBoundary(unittest.TestCase):
             adapter.resolve(source_root="/nonexistent/flash-attention")
         self.assertIn("not a directory", str(caught.exception))
 
+    def test_passive_register_never_forces_required_or_dims(self):
+        import os
+        import tempfile
+        import jittor_flash_attn
+
+        with tempfile.TemporaryDirectory() as home:
+            env = {
+                "JITTOR_HOME": home,
+            }
+            with mock.patch.dict(os.environ, env, clear=True):
+                applied = jittor_flash_attn.register()
+                self.assertEqual(applied, {})
+                self.assertNotIn("JITTOR_FLASH_ATTN_JITTOR_REQUIRED", os.environ)
+                self.assertNotIn("JITTOR_FLASH_ATTN_HEAD_DIMS", os.environ)
+                self.assertNotIn("JITTOR_FLASH_ATTN_DTYPES", os.environ)
+
 
 if __name__ == "__main__":
     unittest.main()

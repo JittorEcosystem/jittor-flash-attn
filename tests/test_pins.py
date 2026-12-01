@@ -41,6 +41,10 @@ class TestPins(unittest.TestCase):
         self.assertEqual(text["framework"], pkg.FRAMEWORK_VERSION)
         self.assertTrue(re.search("flash", pkg.UPSTREAM_REPOSITORY))
 
+    def test_bundled_compatibility_matches_checkout_json(self):
+        from jittor_flash_attn import pins
+        self.assertEqual(pins._bundled_compatibility(), pkg.compatibility())
+
 
 if __name__ == "__main__":
     unittest.main()
